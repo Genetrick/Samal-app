@@ -217,3 +217,15 @@ body.out nav,body.out #logout{display:none}
 .clist a{color:var(--od);font-weight:700;min-height:40px;display:flex;align-items:center}
 #import{margin-top:12px}
 #import p{margin:0 0 12px}
+.hubacts{display:flex;gap:8px;flex-wrap:wrap}
+.sdot{width:9px;height:9px;border-radius:50%;background:var(--od);box-shadow:0 0 0 3px var(--odbg)}
+.sdot[hidden]{display:none}
+.checks{list-style:none;margin:0 0 16px;padding:0;border:1.5px solid var(--rule);border-radius:6px;overflow:hidden;text-align:start}
+.checks li+li{border-top:1px solid var(--rule)}
+.checks .row .ic{color:var(--od)}
+.checks .row .ic svg.i{width:28px;height:28px}
+.sumlist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;text-align:start}
+.sumlist li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:6px;font-weight:700;border:1.5px solid}
+.sumlist li.ok{background:light-dark(#e4f0dc,#1b2e14);border-color:#5e9a3c}
+.sumlist li.no{background:light-dark(#fdf4d6,#332b0c);border-color:var(--tag)}
+.sumlist li span{margin-inline-start:auto;font-size:14px}

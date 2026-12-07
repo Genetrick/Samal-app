@@ -20,6 +20,10 @@ service cloud.firestore {
     function formOpen() {
       return get(/databases/$(database)/documents/settings/tzform).data.get('open', false) == true;
     }
+    function allOpen() {
+      return exists(/databases/$(database)/documents/settings/allform)
+        && get(/databases/$(database)/documents/settings/allform).data.get('open', false) == true;
+    }
     function textOk(v) { return v is string && v.size() <= 80; }
 
     // Admin only
@@ -44,7 +48,8 @@ service cloud.firestore {
       allow get: if codeOk(code);
       allow update: if codeOk(code) && formOpen()
         && request.resource.data.memberId == resource.data.memberId
-        && request.resource.data.keys().hasOnly(['memberId', 'name', 'company', 'platoon', 'pid', 'weapon', 'scope', 'extras', 'filled'])
+        && request.resource.data.keys().hasOnly(['memberId', 'name', 'company', 'platoon', 'pid', 'weapon', 'scope', 'extras', 'filled', 'got'])
+        && request.resource.data.get('got', null) == resource.data.get('got', null)
         && textOk(request.resource.data.name)
         && request.resource.data.extras is list && request.resource.data.extras.size() <= 20;
     }
@@ -58,7 +63,7 @@ service cloud.firestore {
         && request.resource.data.memberId == codeMember(aid.split('_')[0])
         && request.resource.data.itemId == aid.split('_')[1]
         && request.resource.data.v is bool
-        && get(/databases/$(database)/documents/items/$(aid.split('_')[1])).data.get('survey', false) == true;
+        && (allOpen() || get(/databases/$(database)/documents/items/$(aid.split('_')[1])).data.get('survey', false) == true);
     }
   }
 }

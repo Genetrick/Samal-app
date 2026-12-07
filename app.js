@@ -2,7 +2,7 @@ import { configured, auth, db, deleteField, $, esc, CHECK, SHIELD, ICONS, ico, t
 import { USER_DOMAIN } from './config.js';
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
-let items = [], members = [], tz = [], subs = [], codes = {}, answers = [], tzq = '', tzOpen = false;
+let items = [], members = [], tz = [], subs = [], codes = {}, answers = [], tzq = '', tzOpen = false, allOpen = false, allItems = '[]';
 let loaded = false, seen = {}, unsubs = [];
 const st = { f: 'all', q: '' }, pend = {}, chains = {};
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -50,13 +50,14 @@ function start() {
   const ok = s => { if (!s.metadata.fromCache) { clearTimeout(timer); note(''); } };
   const fail = e => { console.error(e); clearTimeout(timer); loaded = true; note('אין הרשאה לנתונים. בדקו את כללי האבטחה ב-Firebase'); route(); };
   const sub = (name, fn) => unsubs.push(db.collection(name).onSnapshot(s => { fn(s.docs.map(x => ({ id: x.id, ...x.data() }))); seen[name] = true; loaded = seen.items && seen.members; ok(s); route(); }, fail));
-  sub('items', l => { items = l.sort(byOrder); });
-  sub('members', l => { members = l; applyAnswers(); });
+  sub('items', l => { items = l.sort(byOrder); syncStatus(); syncAllItems(); });
+  sub('members', l => { members = l; applyAnswers(); syncStatus(); });
   sub('tz', l => { tz = l; });
-  sub('tzsub', l => { subs = l; });
+  sub('tzsub', l => { subs = l; syncStatus(); });
   sub('codes', l => { codes = Object.fromEntries(l.map(x => [x.id, x])); });
   sub('answers', l => { answers = l; applyAnswers(); });
   unsubs.push(db.doc('settings/tzform').onSnapshot(s => { tzOpen = !!s.data()?.open; route(); }, () => { }));
+  unsubs.push(db.doc('settings/allform').onSnapshot(s => { allOpen = !!s.data()?.open; allItems = JSON.stringify(s.data()?.items || []); syncAllItems(); $('#all-dot').hidden = !allOpen; }, () => { }));
   route();
 }
 function stop() { unsubs.forEach(u => u()); unsubs = []; items = []; members = []; tz = []; subs = []; codes = {}; answers = []; }
@@ -73,6 +74,31 @@ async function applyAnswers() {
   }
   try { await db.batch(ops); } catch (e) { console.error(e); }
   applying = false;
+}
+
+/* keep the open equipment survey's item list in step with the hub */
+function syncAllItems() {
+  if (!allOpen || !seen.items) return;
+  const now = JSON.stringify(surveyItems());
+  if (now !== allItems) { allItems = now; write('settings/allform', () => db.doc('settings/allform').update({ items: JSON.parse(now) })); }
+}
+
+/* each teammate's code document carries a copy of what they already received, so the equipment survey opens pre-filled */
+let syncing = false, syncAgain = false;
+async function syncStatus() {
+  if (!seen.items || !seen.members || !seen.tzsub || !seen.codes) return;
+  if (syncing) { syncAgain = true; return; }
+  syncing = true;
+  const ops = [];
+  for (const s of subs) {
+    const m = members.find(x => x.id === s.memberId); if (!m) continue;
+    const got = Object.fromEntries(items.map(it => [it.id, (Number(m.got?.[it.id]) || 0) > 0 ? 1 : 0]));
+    const same = Object.keys(s.got || {}).length === items.length && items.every(it => s.got[it.id] === got[it.id]);
+    if (!same) ops.push({ op: 'update', path: 'tzsub/' + s.id, data: { got } });
+  }
+  try { if (ops.length) await db.batch(ops); } catch (e) { console.error(e); }
+  syncing = false;
+  if (syncAgain) { syncAgain = false; syncStatus(); }
 }
 
 /* ---------- views ---------- */
@@ -233,6 +259,12 @@ async function surveyDialog(it) {
   const url = `${SURVEY_URL}#item-${it.id}`;
   shareLinkDialog({ title: `סקר ${it.name}`, url, msg: `${it.name}: סמנו אם קיבלתם (עם הקוד האישי)\n${url}`, closeLabel: 'סגירת סקר', onClose: () => write('items/' + it.id, () => db.doc('items/' + it.id).update({ survey: false })).then(() => toast('הסקר נסגר')) });
 }
+const surveyItems = () => items.map(it => ({ id: it.id, name: it.name, icon: it.icon || 'box' }));
+async function allSurveyDialog() {
+  await write('settings/allform', () => db.doc('settings/allform').set({ open: true, items: surveyItems() }));
+  const url = `${SURVEY_URL}#all`;
+  shareLinkDialog({ title: 'סקר ציוד', url, msg: `סקר ציוד: סמנו מה קיבלתם (עם הקוד האישי)\n${url}`, closeLabel: 'סגירת סקר', onClose: () => write('settings/allform', () => db.doc('settings/allform').set({ open: false, items: [] })).then(() => toast('הסקר נסגר')) });
+}
 async function tzFormDialog() {
   if (!tzOpen) await write('settings/tzform', () => db.doc('settings/tzform').set({ open: true }));
   const url = `${SURVEY_URL}#tz`;
@@ -381,17 +413,27 @@ function exportSheet(kind, it) {
     ${text ? `<a class="opt" id="x-wa" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">${WA}<span><b>וואטסאפ</b><small>רשימת החוסרים כהודעה</small></span></a>
     <button type="button" class="opt" id="x-copy">${CP}<span><b>העתקה</b><small>רשימת החוסרים כטקסט</small></span></button>` : ''}
   </div><div class="row2"><button class="btn" type="button" data-x>סגירה</button></div>`, () => { }, '.opt');
-  let X = null;
-  loadXlsx().then(x => { X = x; f.querySelectorAll('#x-save,#x-share').forEach(b => b.disabled = false); }).catch(() => toast('טעינת האקסל נכשלה, בדקו חיבור'));
-  const build = () => { const [wb, name] = buildBook(X, kind, it); const buf = X.write(wb, { bookType: 'xlsx', type: 'array' }); return new File([buf], name, { type: MIME }); };
-  f.querySelector('#x-save').onclick = () => {
-    if (!X) return; const file = build(), url = URL.createObjectURL(file), a = document.createElement('a');
+  let file = null;
+  loadXlsx().then(X => {
+    const [wb, name] = buildBook(X, kind, it);
+    file = new File([X.write(wb, { bookType: 'xlsx', type: 'array' })], name, { type: MIME });
+    f.querySelectorAll('#x-save,#x-share').forEach(b => b.disabled = false);
+    if (!(navigator.canShare && navigator.canShare({ files: [file] }))) f.querySelector('#x-share')?.remove();
+  }).catch(() => toast('טעינת האקסל נכשלה, בדקו חיבור'));
+  const download = () => {
+    const url = URL.createObjectURL(file), a = document.createElement('a');
     a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
-    closeModal(); toast('הקובץ נשמר');
   };
+  f.querySelector('#x-save').onclick = () => { if (!file) return; download(); closeModal(); toast('הקובץ נשמר'); };
   f.querySelector('#x-share')?.addEventListener('click', async () => {
-    if (!X) return; const file = build();
-    try { await navigator.share({ files: [file], title: file.name }); closeModal(); } catch (e) { if (e?.name !== 'AbortError') toast('השיתוף נכשל'); }
+    if (!file) return;
+    try { await navigator.share({ files: [file] }); closeModal(); }
+    catch (e) {
+      if (e?.name === 'AbortError') return;
+      console.warn('share failed', e?.name, e?.message);
+      download(); closeModal();
+      toast('הטלפון לא משתף קבצי אקסל ישירות. הקובץ נשמר בהורדות, שתפו אותו משם');
+    }
   });
   f.querySelector('#x-wa')?.addEventListener('click', closeModal);
   f.querySelector('#x-copy')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); closeModal(); toast('הרשימה הועתקה'); } catch { toast('ההעתקה נכשלה'); } });
@@ -418,6 +460,7 @@ $('#hback').onclick = () => { location.hash = location.hash.startsWith('#item-')
 $('#i-survey').onclick = () => { const it = cur(); if (it) surveyDialog(it); };
 $('#i-exp').onclick = () => { const it = cur(); if (it) exportSheet('item', it); };
 $('#exp-all').onclick = () => exportSheet('all');
+$('#all-survey').onclick = allSurveyDialog;
 $('#exp-short').onclick = () => exportSheet('all');
 $('#i-edit').onclick = () => { const it = cur(); if (it) itemDialog(it); };
 $('#i-q').oninput = e => { st.q = e.target.value; route(); };

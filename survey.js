@@ -6,7 +6,7 @@ const KEY = 'samal-code';
 let code = null, me = null; // me = tzsub/{code} doc: {memberId, name, ...}
 try { code = localStorage.getItem(KEY); } catch { }
 const remember = c => { try { c ? localStorage.setItem(KEY, c) : localStorage.removeItem(KEY); } catch { } };
-const target = () => { const h = location.hash.slice(1); return h === 'tz' ? { kind: 'tz' } : h.startsWith('item-') ? { kind: 'item', id: h.slice(5) } : null; };
+const target = () => { const h = location.hash.slice(1); return h === 'tz' ? { kind: 'tz' } : h === 'all' ? { kind: 'all' } : h.startsWith('item-') ? { kind: 'item', id: h.slice(5) } : null; };
 const head = (icon, title) => `<div class="hd"><span class="bic">${icon}</span><h2 class="disp">${esc(title)}</h2></div>`;
 const show = html => { box.innerHTML = html; };
 const switchLink = '<div class="hd"><button class="link" type="button" id="switch">זה לא אני</button></div>';
@@ -19,7 +19,7 @@ async function main() {
   if (!code) return askCode();
   try { const s = await db.doc('tzsub/' + code).get(); if (!s.exists) throw 0; me = s.data(); }
   catch { remember(null); code = null; return askCode('הקוד כבר לא בתוקף. הקלידו קוד חדש'); }
-  t.kind === 'tz' ? tzForm() : itemSurvey(t.id);
+  t.kind === 'tz' ? tzForm() : t.kind === 'all' ? allSurvey() : itemSurvey(t.id);
 }
 
 function askCode(msg) {
@@ -55,6 +55,32 @@ async function itemSurvey(id) {
     });
   };
   ask();
+}
+
+async function allSurvey() {
+  const EQ = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1"/><rect x="3" y="13.5" width="18" height="7.5" rx="1"/></svg>';
+  let open = false, list = [];
+  try { const s = await db.doc('settings/allform').get(); open = !!s.data()?.open; list = s.data()?.items || []; } catch { }
+  if (!open || !list.length) { show(head(EQ, 'סקר ציוד') + '<p class="mut hd">הסקר סגור</p>' + switchLink); bindSwitch(); return; }
+  const state = Object.fromEntries(list.map(it => [it.id, (me.got?.[it.id] || 0) > 0]));
+  const form = () => {
+    show(head(EQ, 'סקר ציוד') + `<p class="big hd">${esc(me.name)}, מה קיבלת?</p>
+      <ul class="checks">${list.map(it => `<li><button type="button" class="row" role="checkbox" aria-checked="${state[it.id]}" data-it="${esc(it.id)}"><span class="box">${CHECK}</span><span class="ic">${ico(it.icon)}</span><span class="who">${esc(it.name)}</span></button></li>`).join('')}</ul>
+      <button class="btn pri" type="button" id="send" style="width:100%;min-height:56px;font-size:18px">שמירה</button>${switchLink}`);
+    bindSwitch();
+    box.querySelectorAll('[data-it]').forEach(b => b.onclick = () => { state[b.dataset.it] = !state[b.dataset.it]; b.setAttribute('aria-checked', state[b.dataset.it]); });
+    $('#send').onclick = async () => {
+      const btn = $('#send'); btn.disabled = true;
+      const res = await Promise.allSettled(list.map(it => db.doc(`answers/${code}_${it.id}`).set({ memberId: me.memberId, itemId: it.id, v: !!state[it.id] })));
+      if (res.some(r => r.status === 'rejected')) { toast('חלק מהתשובות לא נשמרו. ייתכן שהסקר נסגר'); btn.disabled = false; return; }
+      me.got = Object.fromEntries(list.map(it => [it.id, state[it.id] ? 1 : 0]));
+      show(head(EQ, 'סקר ציוד') + `<div class="donec">${CHECK}</div><p class="big hd">${esc(me.name)}</p><p class="mut hd">התשובות נשמרו</p>
+        <ul class="sumlist">${list.map(it => `<li class="${state[it.id] ? 'ok' : 'no'}">${esc(it.name)}<span>${state[it.id] ? 'קיבלתי' : 'חסר'}</span></li>`).join('')}</ul>
+        <div class="hd"><button class="link" type="button" id="again">שינוי</button></div>`);
+      $('#again').onclick = form;
+    };
+  };
+  form();
 }
 
 async function tzForm() {
