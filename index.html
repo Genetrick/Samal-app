@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>מעקב ציוד צוות</title>
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Karantina:wght@400;700&family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="out">
+
+<header>
+  <div class="wrap">
+    <div class="hl"><button class="hback" id="hback" hidden aria-label="חזרה"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><div><h1 class="disp">מעקב ציוד</h1><p id="today"></p></div></div>
+    <nav aria-label="ניווט ראשי">
+      <a href="#" id="nav-hub"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1"/><rect x="3" y="13.5" width="18" height="7.5" rx="1"/></svg>ציוד</a>
+      <a href="#short" id="nav-short"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/><path d="M8 14h8M8 17h5"/></svg>חוסרים<span class="badge" id="badge" hidden aria-label="יש חוסרים"></span></a>
+      <a href="#team" id="nav-team"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.6 5.2"/></svg>צוות</a>
+    </nav>
+    <button class="hback" id="logout" aria-label="יציאה" title="יציאה"><svg class="i" viewBox="0 0 24 24"><path d="M14 4h5v16h-5"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg></button>
+  </div>
+</header>
+<div id="note" role="status"></div>
+
+<main class="wrap">
+  <section id="v-login" hidden>
+    <form class="sv tzf" id="login" autocomplete="on">
+      <div class="hd"><span class="bic" id="l-ic"></span><h2 class="disp">כניסה</h2></div>
+      <label for="l-u">שם משתמש</label><input id="l-u" name="username" autocomplete="username" autocapitalize="none" required>
+      <label for="l-p">סיסמה</label><input id="l-p" name="password" type="password" autocomplete="current-password" required>
+      <p class="err" id="l-err" hidden></p>
+      <button class="btn pri">כניסה</button>
+    </form>
+  </section>
+  <section id="v-hub">
+    <div class="top"><h2 class="disp">ציוד</h2><span class="sum num" id="sum"></span><button class="btn" id="exp-all"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>ייצוא</button></div>
+    <div class="tiles" id="tiles"><div class="empty">טוען…</div></div>
+    <div class="empty" id="import" hidden><p>אין עדיין נתונים</p><label class="btn pri" for="imp-f">ייבוא נתונים מקובץ</label><input type="file" id="imp-f" accept=".json,application/json" hidden></div>
+  </section>
+
+  <section id="v-short" hidden>
+    <div class="top"><h2 class="disp">חוסרים לפי פריט</h2><button class="btn" id="exp-short"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>ייצוא</button></div>
+    <div class="sgroups" id="sgroups"></div>
+    <div class="okline" id="okline"></div>
+  </section>
+
+  <section id="v-item" hidden>
+    <div class="ihead"><span class="ic" id="i-ic"></span><div style="flex:1"><h2 class="disp" id="i-name"></h2><span class="live" id="i-live" hidden>סקר פתוח</span></div><span class="ct num" id="i-ct"></span></div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="סינון">
+        <button data-f="all" aria-pressed="true">הכל <small class="num" id="c-all"></small></button><button data-f="miss" aria-pressed="false">חסר <small class="num" id="c-miss"></small></button><button data-f="got" aria-pressed="false">קיבלו <small class="num" id="c-got"></small></button>
+      </div>
+      <input class="search" id="i-q" type="search" placeholder="חיפוש" aria-label="חיפוש שם">
+    </div>
+    <ul class="roster" id="i-list"></ul>
+    <div class="ibar"><button class="btn pri" id="i-exp"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>ייצוא</button><button class="btn" id="i-survey"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 10.5l2 2 4-4"/></svg>סקר</button><button class="btn" id="i-edit"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>עריכה</button></div>
+  </section>
+
+  <section id="v-tz" hidden>
+    <div class="tz-head"><svg class="i" viewBox="0 0 24 24"><path d="M12 2.5 4 5.5v6c0 4.6 3.4 8.4 8 10 4.6-1.6 8-5.4 8-10v-6z"/><rect x="9" y="10.5" width="6" height="5" rx="1"/><path d="M10.2 10.5V9a1.8 1.8 0 0 1 3.6 0v1.5"/></svg><h2 class="disp">צל״מים</h2><span class="live" id="tz-live" hidden style="color:#c9d79a">טופס פתוח</span><span class="cnt num" id="tz-count"></span></div>
+    <div class="tools"><input class="search" id="tz-q" type="search" placeholder="חיפוש שם או מספר" aria-label="חיפוש"><button class="btn pri" id="tz-add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>הוספה</button><button class="btn" id="tz-codes"><svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/></svg>קודים</button><button class="btn" id="tz-form"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>טופס</button><button class="btn" id="tz-exp"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>ייצוא</button></div>
+    <div class="tzlist" id="tz-list"><div class="empty">טוען…</div></div>
+  </section>
+
+  <section id="v-team" hidden>
+    <div class="top"><h2 class="disp">צוות</h2><span class="sum num" id="t-count"></span></div>
+    <form class="addrow" id="t-form"><input id="t-in" placeholder="שם חדש" aria-label="שם חבר צוות חדש" autocomplete="off"><button class="btn pri" type="submit">הוספה</button></form>
+    <ul class="roster" id="t-list"></ul>
+  </section>
+
+</main>
+
+<div class="ov" id="ov"><form class="dlg" id="dlg"></form></div>
+<div id="toast" role="status" aria-live="polite"><span id="t-msg"></span><button type="button" id="t-undo"></button></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
