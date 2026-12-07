@@ -8,7 +8,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.email in ['ADMIN_USERNAME@samal.local'];
+        && request.auth.token.email in ['ariel@samal.local'];
     }
     // A teammate's personal code: 8 characters, created by the admin.
     function codeOk(code) {
