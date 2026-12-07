@@ -1,4 +1,4 @@
-import { firebaseConfig } from './config.js?v=5';
+import { firebaseConfig } from './config.js?v=6';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getFirestore, doc, collection, setDoc, updateDoc, deleteDoc, getDoc, onSnapshot, writeBatch, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getAuth } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';

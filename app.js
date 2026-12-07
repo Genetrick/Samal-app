@@ -1,5 +1,5 @@
-import { configured, auth, db, deleteField, $, esc, CHECK, SHIELD, ICONS, ico, toast, initToast, note, modal, closeModal, confirmBox, TZF, exRowHtml, readExtras } from './common.js?v=5';
-import { USER_DOMAIN } from './config.js?v=5';
+import { configured, auth, db, deleteField, $, esc, CHECK, SHIELD, ICONS, ico, toast, initToast, note, modal, closeModal, confirmBox, TZF, exRowHtml, readExtras } from './common.js?v=6';
+import { USER_DOMAIN } from './config.js?v=6';
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 let items = [], members = [], tz = [], subs = [], codes = {}, answers = [], tzq = '', tzOpen = false, allOpen = false, allItems = '[]';
@@ -13,7 +13,12 @@ $('#l-ic').innerHTML = SHIELD;
 initToast();
 
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0) || String(a.name).localeCompare(String(b.name), 'he');
-const has = (m, iid) => { const p = pend[m.id + '|' + iid]; if (p !== undefined) return p; const a = answers.find(x => x.memberId === m.id && x.itemId === iid); if (a) return !!a.v; return (Number(m.got?.[iid]) || 0) > 0; };
+const norm = v => v === true ? 1 : v === 2 ? 2 : (Number(v) || 0) > 0 ? 1 : 0;
+/* 0 = missing, 1 = received from the unit, 2 = has their own from home */
+const stOf = (m, iid) => { const p = pend[m.id + '|' + iid]; if (p !== undefined) return p; const a = answers.find(x => x.memberId === m.id && x.itemId === iid); if (a) return norm(a.v); return norm(m.got?.[iid]); };
+const has = (m, iid) => stOf(m, iid) > 0;
+const HOMEIC = '<svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>';
+const STL = ['לא קיבל', 'קיבל', 'מהבית'];
 const missOf = it => members.filter(m => !has(m, it.id));
 const memberMiss = m => items.filter(it => !has(m, it.id));
 const sorted = () => [...members].sort(byOrder);
@@ -69,7 +74,7 @@ async function applyAnswers() {
   applying = true;
   const ops = [];
   for (const a of answers) {
-    if (members.some(m => m.id === a.memberId) && items.some(i => i.id === a.itemId)) ops.push({ op: 'update', path: 'members/' + a.memberId, data: { ['got.' + a.itemId]: a.v ? 1 : 0 } });
+    if (members.some(m => m.id === a.memberId) && items.some(i => i.id === a.itemId)) ops.push({ op: 'update', path: 'members/' + a.memberId, data: { ['got.' + a.itemId]: norm(a.v) } });
     ops.push({ op: 'delete', path: 'answers/' + a.id });
   }
   try { await db.batch(ops); } catch (e) { console.error(e); }
@@ -92,7 +97,7 @@ async function syncStatus() {
   const ops = [];
   for (const s of subs) {
     const m = members.find(x => x.id === s.memberId); if (!m) continue;
-    const got = Object.fromEntries(items.map(it => [it.id, (Number(m.got?.[it.id]) || 0) > 0 ? 1 : 0]));
+    const got = Object.fromEntries(items.map(it => [it.id, norm(m.got?.[it.id])]));
     const same = Object.keys(s.got || {}).length === items.length && items.every(it => s.got[it.id] === got[it.id]);
     if (!same) ops.push({ op: 'update', path: 'tzsub/' + s.id, data: { got } });
   }
@@ -136,14 +141,15 @@ function renderShort() {
   $('#okline').innerHTML = miss.length && done.length ? `הושלמו: ${done.map(([it]) => `<span class="chip">${esc(it.name)}</span>`).join('')}` : '';
 }
 function renderItem(it) {
-  const ms = missOf(it).length, tot = members.length;
+  const ms = missOf(it).length, tot = members.length, hm = members.filter(m => stOf(m, it.id) === 2).length;
   $('#i-ic').innerHTML = ico(it.icon); $('#i-name').textContent = it.name; $('#i-live').hidden = !it.survey;
   const ct = $('#i-ct'); ct.textContent = `${ms}/${tot}`; ct.classList.toggle('done', !ms); ct.setAttribute('aria-label', `חסרים ${ms} מתוך ${tot}`);
-  $('#c-all').textContent = tot; $('#c-miss').textContent = ms; $('#c-got').textContent = tot - ms;
+  $('#c-all').textContent = tot; $('#c-miss').textContent = ms; $('#c-got').textContent = tot - ms - hm; $('#c-home').textContent = hm;
   document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === st.f));
   const q = st.q.trim();
-  const list = sorted().filter(m => { const g = has(m, it.id); return (st.f === 'all' || (st.f === 'miss' ? !g : g)) && (!q || String(m.name).includes(q)); });
-  $('#i-list').innerHTML = list.length ? list.map(m => `<li><button class="row" role="checkbox" aria-checked="${has(m, it.id)}" data-m="${esc(m.id)}"><span class="box">${CHECK}</span><span class="who">${esc(m.name)}</span></button></li>`).join('')
+  const want = { all: null, miss: 0, got: 1, home: 2 }[st.f];
+  const list = sorted().filter(m => (want === null || stOf(m, it.id) === want) && (!q || String(m.name).includes(q)));
+  $('#i-list').innerHTML = list.length ? list.map(m => { const s = stOf(m, it.id); return `<li class="st${s}"><button class="row" role="checkbox" aria-checked="${s === 1}" data-m="${esc(m.id)}"><span class="box">${CHECK}</span><span class="who">${esc(m.name)}</span></button><button class="hm" type="button" aria-pressed="${s === 2}" data-hm="${esc(m.id)}" aria-label="${esc(m.name)}: יש מהבית">${HOMEIC}מהבית</button></li>`; }).join('')
     : `<li><div class="row" style="color:var(--mute)">${tot ? (st.f === 'miss' ? 'כולם קיבלו' : 'אין תוצאות') : 'אין חברי צוות'}</div></li>`;
 }
 function renderTeam() {
@@ -175,10 +181,10 @@ async function deleteItem(it) {
   await write('items/' + it.id, () => db.doc('items/' + it.id).delete()); location.hash = '';
   toast('הפריט נמחק', () => write('items/' + it.id, () => db.doc('items/' + it.id).set(data)));
 }
-function toggle(mid, iid) {
+function toggle(mid, iid, to) {
   const m = members.find(x => x.id === mid); if (!m) return;
-  const key = mid + '|' + iid, v = !has(m, iid); pend[key] = v; route();
-  write('members/' + mid, () => db.doc('members/' + mid).update({ ['got.' + iid]: v ? 1 : 0 })).then(() => { if (pend[key] === v) delete pend[key]; });
+  const key = mid + '|' + iid, cur0 = stOf(m, iid), v = to === undefined ? (cur0 === 1 ? 0 : 1) : (cur0 === to ? 0 : to); pend[key] = v; route();
+  write('members/' + mid, () => db.doc('members/' + mid).update({ ['got.' + iid]: v })).then(() => { if (pend[key] === v) delete pend[key]; });
 }
 
 /* ---------- team ---------- */
@@ -191,9 +197,9 @@ async function addMembers(text) {
   toast(fresh.length > 1 ? `נוספו ${fresh.length}` : `${fresh[0]} נוסף/ה`);
 }
 function memberOverlay(m) {
-  const ms = memberMiss(m), got = items.filter(it => has(m, it.id)), code = codeOf(m.id);
-  const row = (it, ok) => `<li class="${ok ? 'ok' : 'no'}"><span class="mi">${ok ? CHECK : ico(it.icon)}</span><span class="mn">${esc(it.name)}</span><span class="ms">${ok ? 'קיבל' : 'חסר'}</span></li>`;
-  const f = modal(`<h3>${esc(m.name)}</h3>${items.length ? `<ul class="mlist">${ms.map(it => row(it, false)).join('')}${got.map(it => row(it, true)).join('')}</ul>` : ''}
+  const by = s => items.filter(it => stOf(m, it.id) === s), code = codeOf(m.id);
+  const row = (it, s) => `<li class="${['no', 'ok', 'hs'][s]}"><span class="mi">${s === 1 ? CHECK : s === 2 ? HOMEIC : ico(it.icon)}</span><span class="mn">${esc(it.name)}</span><span class="ms">${['חסר', 'קיבל', 'מהבית'][s]}</span></li>`;
+  const f = modal(`<h3>${esc(m.name)}</h3>${items.length ? `<ul class="mlist">${[0, 2, 1].flatMap(s => by(s).map(it => row(it, s))).join('')}</ul>` : ''}
     <div class="codebox"><div class="cl">קוד אישי לטפסים</div>${code ? `<div class="cv" dir="ltr">${esc(code)}</div><div class="cacts"><button class="btn" type="button" id="c-copy">העתקה</button><a class="btn" href="${waCode(m, code)}" target="_blank" rel="noopener">וואטסאפ</a><button class="btn" type="button" id="c-new">קוד חדש</button></div>` : `<button class="btn pri" type="button" id="c-new" style="width:100%">יצירת קוד</button>`}</div>
     <div class="row2"><button class="btn pri" type="button" data-x>סגירה</button><span class="sp"></span><button class="btn" value="edit">עריכה</button></div>`,
     (fd, sub) => { if (sub?.value === 'edit') setTimeout(() => memberDialog(m)); }, 'button[data-x]');
@@ -360,6 +366,7 @@ function makeSheet(X, { title, sub, head, rows, foot = [], center = [] }) {
       if (isFoot) s.fill = { patternType: 'solid', fgColor: { rgb: XC.foot } };
       else if ((r - 3) % 2) s.fill = { patternType: 'solid', fgColor: { rgb: XC.zebra } };
       if (!isFoot && (v === '✓' || v === 'קיבל')) { s.fill = { patternType: 'solid', fgColor: { rgb: XC.ok } }; s.font = font({ bold: true, color: { rgb: XC.okT } }); }
+      if (!isFoot && (v === 'בית' || v === 'מהבית')) { s.fill = { patternType: 'solid', fgColor: { rgb: 'DCE7F2' } }; s.font = font({ bold: true, color: { rgb: '2F4A66' } }); }
       if (!isFoot && (v === '✗' || v === 'לא קיבל')) { s.fill = { patternType: 'solid', fgColor: { rgb: XC.miss } }; s.font = font({ bold: true, color: { rgb: XC.missT } }); }
       cell.s = s;
     }
@@ -371,7 +378,8 @@ function makeSheet(X, { title, sub, head, rows, foot = [], center = [] }) {
 function newBook(X) { const wb = X.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; return wb; }
 function itemSpec(it) {
   const ms = missOf(it).length;
-  return { title: it.name, sub: dstr(), head: ['#', 'שם', 'סטטוס'], rows: sorted().map((m, i) => [i + 1, m.name, has(m, it.id) ? 'קיבל' : 'לא קיבל']), foot: [['', 'קיבלו', members.length - ms], ['', 'לא קיבלו', ms]], center: [0, 2] };
+  const hm = members.filter(m => stOf(m, it.id) === 2).length;
+  return { title: it.name, sub: dstr(), head: ['#', 'שם', 'סטטוס'], rows: sorted().map((m, i) => [i + 1, m.name, STL[stOf(m, it.id)]]), foot: [['', 'קיבלו', members.length - ms - hm], ['', 'מהבית', hm], ['', 'לא קיבלו', ms]], center: [0, 2] };
 }
 function buildBook(X, kind, it) {
   const wb = newBook(X);
@@ -388,7 +396,7 @@ function buildBook(X, kind, it) {
   const ms = sorted(), n = items.length;
   X.utils.book_append_sheet(wb, makeSheet(X, {
     title: 'דוח ציוד', sub: dstr(), head: ['#', 'שם', ...items.map(x => x.name), 'חסרים'],
-    rows: ms.map((p, i) => [i + 1, p.name, ...items.map(x => has(p, x.id) ? '✓' : '✗'), memberMiss(p).length]),
+    rows: ms.map((p, i) => [i + 1, p.name, ...items.map(x => ['✗', '✓', 'בית'][stOf(p, x.id)]), memberMiss(p).length]),
     foot: [['', 'חסרים', ...items.map(x => `${missOf(x).length}/${members.length}`), '']], center: [0, ...items.map((_, i) => i + 2), n + 2]
   }), 'סיכום');
   X.utils.book_append_sheet(wb, makeSheet(X, {
@@ -448,6 +456,7 @@ document.addEventListener('click', e => {
   else if ('tz' in t.dataset) { location.hash = 'tz'; scrollTo(0, 0); }
   else if (t.id === 'add-item') itemDialog(null);
   else if (t.dataset.m) { const it = cur(); if (it) toggle(t.dataset.m, it.id); }
+  else if (t.dataset.hm) { const it = cur(); if (it) toggle(t.dataset.hm, it.id, 2); }
   else if (t.dataset.f) { st.f = t.dataset.f; route(); }
   else if (t.dataset.mo) { const m = members.find(x => x.id === t.dataset.mo); if (m) memberOverlay(m); }
 });

@@ -235,3 +235,18 @@ a.btn{color:inherit}
 .sumlist li.ok{background:light-dark(#e4f0dc,#1b2e14);border-color:#5e9a3c}
 .sumlist li.no{background:light-dark(#fdf4d6,#332b0c);border-color:var(--tag)}
 .sumlist li span{margin-inline-start:auto;font-size:14px}
+/* "from home" status */
+:root{--home:light-dark(#dce7f2,#18273a);--homeb:light-dark(#5b84ad,#7fa6cf);--homet:light-dark(#2f4a66,#b9d2ec)}
+.roster li,.checks li{display:flex;align-items:center}
+.roster li>.row,.checks li>.row{flex:1}
+.hm{flex:none;display:inline-flex;align-items:center;gap:var(--s1);min-height:40px;margin-inline-end:var(--s4);padding:0 var(--s3);border:1.5px solid var(--rule);border-radius:6px;background:none;color:var(--mute);font-size:14px;font-weight:700}
+.hm svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.hm[aria-pressed=true]{background:var(--home);border-color:var(--homeb);color:var(--homet)}
+.roster li.st2 .who{color:var(--homet)}
+.mlist li.hs{background:var(--home);border-color:var(--homeb)}
+.mlist li.hs .mi,.mlist li.hs .ms{background:var(--homeb);color:#fff}
+.mlist li.hs .mi svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}
+.sumlist li.hs{background:var(--home);border-color:var(--homeb)}
+.yn .btn.home{background:var(--home);border-color:var(--homeb);color:var(--homet)}
+.yn .btn.home svg{stroke-width:2.2}
+.donec.hs{background:var(--homeb);color:#fff}

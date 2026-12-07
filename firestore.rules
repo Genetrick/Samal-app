@@ -62,7 +62,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['memberId', 'itemId', 'v'])
         && request.resource.data.memberId == codeMember(aid.split('_')[0])
         && request.resource.data.itemId == aid.split('_')[1]
-        && request.resource.data.v is bool
+        && (request.resource.data.v is bool || request.resource.data.v in [0, 1, 2])
         && (allOpen() || get(/databases/$(database)/documents/items/$(aid.split('_')[1])).data.get('survey', false) == true);
     }
   }
