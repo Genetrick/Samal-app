@@ -1,5 +1,5 @@
-import { configured, auth, db, deleteField, $, esc, CHECK, SHIELD, ICONS, ico, toast, initToast, note, modal, closeModal, confirmBox, TZF, exRowHtml, readExtras } from './common.js?v=4';
-import { USER_DOMAIN } from './config.js?v=4';
+import { configured, auth, db, deleteField, $, esc, CHECK, SHIELD, ICONS, ico, toast, initToast, note, modal, closeModal, confirmBox, TZF, exRowHtml, readExtras } from './common.js?v=5';
+import { USER_DOMAIN } from './config.js?v=5';
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 let items = [], members = [], tz = [], subs = [], codes = {}, answers = [], tzq = '', tzOpen = false, allOpen = false, allItems = '[]';
@@ -194,9 +194,10 @@ function memberOverlay(m) {
   const ms = memberMiss(m), got = items.filter(it => has(m, it.id)), code = codeOf(m.id);
   const row = (it, ok) => `<li class="${ok ? 'ok' : 'no'}"><span class="mi">${ok ? CHECK : ico(it.icon)}</span><span class="mn">${esc(it.name)}</span><span class="ms">${ok ? 'קיבל' : 'חסר'}</span></li>`;
   const f = modal(`<h3>${esc(m.name)}</h3>${items.length ? `<ul class="mlist">${ms.map(it => row(it, false)).join('')}${got.map(it => row(it, true)).join('')}</ul>` : ''}
-    <div class="codebox"><small>קוד אישי לטפסים</small>${code ? `<span class="cv">${esc(code)}</span><a class="btn" href="${waCode(m, code)}" target="_blank" rel="noopener">וואטסאפ</a><button class="btn" type="button" id="c-new">קוד חדש</button>` : `<button class="btn" type="button" id="c-new">יצירת קוד</button>`}</div>
+    <div class="codebox"><div class="cl">קוד אישי לטפסים</div>${code ? `<div class="cv" dir="ltr">${esc(code)}</div><div class="cacts"><button class="btn" type="button" id="c-copy">העתקה</button><a class="btn" href="${waCode(m, code)}" target="_blank" rel="noopener">וואטסאפ</a><button class="btn" type="button" id="c-new">קוד חדש</button></div>` : `<button class="btn pri" type="button" id="c-new" style="width:100%">יצירת קוד</button>`}</div>
     <div class="row2"><button class="btn pri" type="button" data-x>סגירה</button><span class="sp"></span><button class="btn" value="edit">עריכה</button></div>`,
     (fd, sub) => { if (sub?.value === 'edit') setTimeout(() => memberDialog(m)); }, 'button[data-x]');
+  f.querySelector('#c-copy')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(code); toast('הקוד הועתק'); } catch { toast('ההעתקה נכשלה'); } });
   f.querySelector('#c-new').onclick = async () => {
     if (code && !await confirmBox(`להחליף את הקוד של ${m.name}? הקוד הישן יפסיק לעבוד`, 'קוד חדש')) { memberOverlay(m); return; }
     await newCode(m); memberOverlay(members.find(x => x.id === m.id) || m);
