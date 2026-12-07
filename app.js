@@ -1,5 +1,5 @@
-import { configured, auth, db, deleteField, $, esc, CHECK, SHIELD, ICONS, ico, toast, initToast, note, modal, closeModal, confirmBox, TZF, exRowHtml, readExtras } from './common.js?v=7';
-import { USER_DOMAIN } from './config.js?v=7';
+import { configured, auth, db, deleteField, $, esc, CHECK, SHIELD, ICONS, ico, toast, initToast, note, modal, closeModal, confirmBox, TZF, exRowHtml, readExtras } from './common.js?v=8';
+import { USER_DOMAIN } from './config.js?v=8';
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 let items = [], members = [], tz = [], subs = [], codes = {}, answers = [], tzq = '', tzOpen = false, allOpen = false, allItems = '[]';
@@ -18,7 +18,7 @@ const norm = v => v === true ? 1 : v === 2 ? 2 : (Number(v) || 0) > 0 ? 1 : 0;
 const stOf = (m, iid) => { const p = pend[m.id + '|' + iid]; if (p !== undefined) return p; const a = answers.find(x => x.memberId === m.id && x.itemId === iid); if (a) return norm(a.v); return norm(m.got?.[iid]); };
 const has = (m, iid) => stOf(m, iid) > 0;
 const HOMEIC = '<svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>';
-const STL = ['לא קיבל', 'קיבל', 'מהבית'];
+const STL = ['✗', 'קיבל', 'יש מהבית'];
 const missOf = it => members.filter(m => !has(m, it.id));
 const memberMiss = m => items.filter(it => !has(m, it.id));
 const sorted = () => [...members].sort(byOrder);
@@ -134,11 +134,14 @@ function renderHub() {
 }
 function renderShort() {
   if (!loaded) { $('#sgroups').innerHTML = '<div class="empty">טוען…</div>'; return; }
-  const open = items.map(it => [it, missOf(it)]);
-  const miss = open.filter(([, ms]) => ms.length), done = open.filter(([, ms]) => !ms.length);
-  $('#sgroups').innerHTML = miss.length ? miss.map(([it, ms]) => `<div class="sg"><button data-go="${esc(it.id)}"><span class="ic">${ico(it.icon)}</span><b>${esc(it.name)}</b><span class="ct num">${ms.length}/${members.length}</span></button><div class="names">${[...ms].sort(byOrder).map(m => `<span class="chip">${esc(m.name)}</span>`).join('')}</div></div>`).join('')
+  const rows = items.map(it => [it, missOf(it), sorted().filter(m => stOf(m, it.id) === 2)]);
+  const open = rows.filter(([, ms, hs]) => ms.length || hs.length), done = rows.filter(([, ms, hs]) => !ms.length && !hs.length);
+  const chips = (l, cls = '') => l.map(m => `<span class="chip ${cls}">${esc(m.name)}</span>`).join('');
+  $('#sgroups').innerHTML = open.length ? open.map(([it, ms, hs]) => `<div class="sg"><button data-go="${esc(it.id)}"><span class="ic">${ico(it.icon)}</span><b>${esc(it.name)}</b><span class="ct num ${ms.length ? '' : 'done'}">${ms.length}/${members.length}</span></button>
+    ${ms.length ? `<div class="names"><span class="nl">חסר</span>${chips([...ms].sort(byOrder))}</div>` : ''}
+    ${hs.length ? `<div class="names"><span class="nl home">הביאו מהבית</span>${chips(hs, 'home')}</div>` : ''}</div>`).join('')
     : `<div class="empty">אין חוסרים</div>`;
-  $('#okline').innerHTML = miss.length && done.length ? `הושלמו: ${done.map(([it]) => `<span class="chip">${esc(it.name)}</span>`).join('')}` : '';
+  $('#okline').innerHTML = open.length && done.length ? `הושלמו: ${done.map(([it]) => `<span class="chip">${esc(it.name)}</span>`).join('')}` : '';
 }
 function renderItem(it) {
   const ms = missOf(it).length, tot = members.length, hm = members.filter(m => stOf(m, it.id) === 2).length;
@@ -149,7 +152,7 @@ function renderItem(it) {
   const q = st.q.trim();
   const want = { all: null, miss: 0, got: 1, home: 2 }[st.f];
   const list = sorted().filter(m => (want === null || stOf(m, it.id) === want) && (!q || String(m.name).includes(q)));
-  $('#i-list').innerHTML = list.length ? list.map(m => { const s = stOf(m, it.id); return `<li class="st${s}"><button class="row" role="checkbox" aria-checked="${s === 1}" data-m="${esc(m.id)}"><span class="box">${CHECK}</span><span class="who">${esc(m.name)}</span></button><button class="hm" type="button" aria-pressed="${s === 2}" data-hm="${esc(m.id)}" aria-label="${esc(m.name)}: יש מהבית">${HOMEIC}מהבית</button></li>`; }).join('')
+  $('#i-list').innerHTML = list.length ? list.map(m => { const s = stOf(m, it.id); return `<li class="st${s}"><button class="row" role="checkbox" aria-checked="${s === 1}" data-m="${esc(m.id)}"><span class="box">${CHECK}</span><span class="who">${esc(m.name)}</span></button><button class="hm" type="button" aria-pressed="${s === 2}" data-hm="${esc(m.id)}" aria-label="${esc(m.name)}: הביא מהבית">הביא מהבית</button></li>`; }).join('')
     : `<li><div class="row" style="color:var(--mute)">${tot ? (st.f === 'miss' ? 'כולם קיבלו' : 'אין תוצאות') : 'אין חברי צוות'}</div></li>`;
 }
 function renderTeam() {
@@ -366,7 +369,7 @@ function makeSheet(X, { title, sub, head, rows, foot = [], center = [] }) {
       if (isFoot) s.fill = { patternType: 'solid', fgColor: { rgb: XC.foot } };
       else if ((r - 3) % 2) s.fill = { patternType: 'solid', fgColor: { rgb: XC.zebra } };
       if (!isFoot && (v === '✓' || v === 'קיבל')) { s.fill = { patternType: 'solid', fgColor: { rgb: XC.ok } }; s.font = font({ bold: true, color: { rgb: XC.okT } }); }
-      if (!isFoot && (v === 'בית' || v === 'מהבית')) { s.fill = { patternType: 'solid', fgColor: { rgb: 'DCE7F2' } }; s.font = font({ bold: true, color: { rgb: '2F4A66' } }); }
+      if (!isFoot && v === 'יש מהבית') { s.fill = { patternType: 'solid', fgColor: { rgb: 'DCE7F2' } }; s.font = font({ bold: true, color: { rgb: '2F4A66' } }); }
       if (!isFoot && (v === '✗' || v === 'לא קיבל')) { s.fill = { patternType: 'solid', fgColor: { rgb: XC.miss } }; s.font = font({ bold: true, color: { rgb: XC.missT } }); }
       cell.s = s;
     }
@@ -379,7 +382,7 @@ function newBook(X) { const wb = X.utils.book_new(); wb.Workbook = { Views: [{ R
 function itemSpec(it) {
   const ms = missOf(it).length;
   const hm = members.filter(m => stOf(m, it.id) === 2).length;
-  return { title: it.name, sub: dstr(), head: ['#', 'שם', 'סטטוס'], rows: sorted().map((m, i) => [i + 1, m.name, STL[stOf(m, it.id)]]), foot: [['', 'קיבלו', members.length - ms - hm], ['', 'מהבית', hm], ['', 'לא קיבלו', ms]], center: [0, 2] };
+  return { title: it.name, sub: dstr(), head: ['#', 'שם', 'סטטוס'], rows: sorted().map((m, i) => [i + 1, m.name, STL[stOf(m, it.id)]]), foot: [['', 'קיבלו', members.length - ms - hm], ['', 'יש מהבית', hm], ['', 'לא קיבלו', ms]], center: [0, 2] };
 }
 function buildBook(X, kind, it) {
   const wb = newBook(X);
@@ -396,12 +399,12 @@ function buildBook(X, kind, it) {
   const ms = sorted(), n = items.length;
   X.utils.book_append_sheet(wb, makeSheet(X, {
     title: 'דוח ציוד', sub: dstr(), head: ['#', 'שם', ...items.map(x => x.name), 'חסרים'],
-    rows: ms.map((p, i) => [i + 1, p.name, ...items.map(x => ['✗', '✓', 'בית'][stOf(p, x.id)]), memberMiss(p).length]),
+    rows: ms.map((p, i) => [i + 1, p.name, ...items.map(x => ['✗', '✓', 'יש מהבית'][stOf(p, x.id)]), memberMiss(p).length]),
     foot: [['', 'חסרים', ...items.map(x => `${missOf(x).length}/${members.length}`), '']], center: [0, ...items.map((_, i) => i + 2), n + 2]
   }), 'סיכום');
   X.utils.book_append_sheet(wb, makeSheet(X, {
-    title: 'חוסרים לפי פריט', sub: dstr(), head: ['פריט', 'חסרים', 'שמות'],
-    rows: items.filter(x => missOf(x).length).map(x => { const l = missOf(x); return [x.name, `${l.length}/${members.length}`, [...l].sort(byOrder).map(p => p.name).join(', ')]; }), center: [1]
+    title: 'חוסרים לפי פריט', sub: dstr(), head: ['פריט', 'חסרים', 'שמות', 'יש מהבית'],
+    rows: items.filter(x => missOf(x).length || members.some(p => stOf(p, x.id) === 2)).map(x => { const l = missOf(x); return [x.name, `${l.length}/${members.length}`, [...l].sort(byOrder).map(p => p.name).join(', '), sorted().filter(p => stOf(p, x.id) === 2).map(p => p.name).join(', ')]; }), center: [1]
   }), 'חוסרים');
   items.forEach(x => X.utils.book_append_sheet(wb, makeSheet(X, itemSpec(x)), clean(x.name)));
   return [wb, `דוח ציוד ${dstr()}.xlsx`];

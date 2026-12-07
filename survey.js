@@ -1,4 +1,4 @@
-import { configured, db, $, esc, CHECK, SHIELD, ico, toast, initToast, TZF, exRowHtml, readExtras } from './common.js?v=7';
+import { configured, db, $, esc, CHECK, SHIELD, ico, toast, initToast, TZF, exRowHtml, readExtras } from './common.js?v=8';
 
 initToast();
 const HOMEIC = '<svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>';
@@ -44,14 +44,14 @@ async function itemSurvey(id) {
   if (!it) { show(head(SHIELD, 'סקר') + '<p class="mut hd">הסקר לא נמצא</p>'); return; }
   if (!it.survey) { show(head(ico(it.icon), it.name) + '<p class="mut hd">הסקר סגור</p>'); return; }
   const ask = () => {
-    show(head(ico(it.icon), it.name) + `<p class="big hd">${esc(me.name)}, קיבלת?</p><div class="yn"><button class="btn pri" type="button" data-a="1">${CHECK}כן, קיבלתי</button><button class="btn home" type="button" data-a="2">${HOMEIC}יש לי מהבית</button><button class="btn" type="button" data-a="0">עדיין לא</button></div>${switchLink}`);
+    show(head(ico(it.icon), it.name) + `<p class="big hd">${esc(me.name)}, קיבלת?</p><div class="yn"><button class="btn pri" type="button" data-a="1">${CHECK}כן, קיבלתי</button><button class="btn home" type="button" data-a="2">הבאתי מהבית</button><button class="btn" type="button" data-a="0">עדיין לא</button></div>${switchLink}`);
     bindSwitch();
     box.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
       const v = Number(b.dataset.a);
       box.querySelectorAll('[data-a]').forEach(x => x.disabled = true);
       try {
         await db.doc(`answers/${code}_${id}`).set({ memberId: me.memberId, itemId: id, v });
-        show(head(ico(it.icon), it.name) + `<div class="donec ${['no', '', 'hs'][v]}">${[`<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>`, CHECK, HOMEIC][v]}</div><p class="big hd">${esc(me.name)}</p><p class="mut hd">${['סומן שעדיין לא', 'סומן שקיבלת', 'סומן שיש לך מהבית'][v]}</p><div class="hd"><button class="link" type="button" id="again">שינוי</button></div>`);
+        show(head(ico(it.icon), it.name) + `<div class="donec ${['no', '', 'hs'][v]}">${[`<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>`, CHECK, HOMEIC][v]}</div><p class="big hd">${esc(me.name)}</p><p class="mut hd">${['סומן שעדיין לא', 'סומן שקיבלת', 'סומן שהבאת מהבית'][v]}</p><div class="hd"><button class="link" type="button" id="again">שינוי</button></div>`);
         $('#again').onclick = ask;
       } catch { toast('השמירה נכשלה. ייתכן שהסקר נסגר'); box.querySelectorAll('[data-a]').forEach(x => x.disabled = false); }
     });
@@ -67,7 +67,7 @@ async function allSurvey() {
   const state = Object.fromEntries(list.map(it => [it.id, norm(me.got?.[it.id])]));
   const form = () => {
     show(head(EQ, 'סקר ציוד') + `<p class="big hd">${esc(me.name)}, מה קיבלת?</p>
-      <ul class="checks">${list.map(it => `<li><button type="button" class="row" role="checkbox" aria-checked="${state[it.id] === 1}" data-it="${esc(it.id)}"><span class="box">${CHECK}</span><span class="ic">${ico(it.icon)}</span><span class="who">${esc(it.name)}</span></button><button type="button" class="hm" aria-pressed="${state[it.id] === 2}" data-home="${esc(it.id)}" aria-label="${esc(it.name)}: יש לי מהבית">${HOMEIC}מהבית</button></li>`).join('')}</ul>
+      <ul class="checks">${list.map(it => `<li><button type="button" class="row" role="checkbox" aria-checked="${state[it.id] === 1}" data-it="${esc(it.id)}"><span class="box">${CHECK}</span><span class="ic">${ico(it.icon)}</span><span class="who">${esc(it.name)}</span></button><button type="button" class="hm" aria-pressed="${state[it.id] === 2}" data-home="${esc(it.id)}" aria-label="${esc(it.name)}: הבאתי מהבית">הבאתי מהבית</button></li>`).join('')}</ul>
       <button class="btn pri" type="button" id="send" style="width:100%;min-height:56px;font-size:18px">שמירה</button>${switchLink}`);
     bindSwitch();
     const paint = id => { box.querySelector(`[data-it="${id}"]`).setAttribute('aria-checked', state[id] === 1); box.querySelector(`[data-home="${id}"]`).setAttribute('aria-pressed', state[id] === 2); };
@@ -79,7 +79,7 @@ async function allSurvey() {
       if (res.some(r => r.status === 'rejected')) { toast('התשובות לא נשמרו. נסו שוב, ואם זה חוזר פנו למנהל'); btn.disabled = false; return; }
       me.got = Object.fromEntries(list.map(it => [it.id, state[it.id]]));
       show(head(EQ, 'סקר ציוד') + `<div class="donec">${CHECK}</div><p class="big hd">${esc(me.name)}</p><p class="mut hd">התשובות נשמרו</p>
-        <ul class="sumlist">${list.map(it => `<li class="${['no', 'ok', 'hs'][state[it.id]]}">${esc(it.name)}<span>${['חסר', 'קיבלתי', 'מהבית'][state[it.id]]}</span></li>`).join('')}</ul>
+        <ul class="sumlist">${list.map(it => `<li class="${['no', 'ok', 'hs'][state[it.id]]}">${esc(it.name)}<span>${['חסר', 'קיבלתי', 'הבאתי מהבית'][state[it.id]]}</span></li>`).join('')}</ul>
         <div class="hd"><button class="link" type="button" id="again">שינוי</button></div>`);
       $('#again').onclick = form;
     };

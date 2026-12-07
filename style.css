@@ -250,3 +250,7 @@ a.btn{color:inherit}
 .yn .btn.home{background:var(--home);border-color:var(--homeb);color:var(--homet)}
 .yn .btn.home svg{stroke-width:2.2}
 .donec.hs{background:var(--homeb);color:#fff}
+.sg .names .nl{flex-basis:100%;font-size:13px;font-weight:700;color:var(--mute)}
+.sg .names .nl.home{color:var(--homet)}
+.chip.home{background:var(--home);color:var(--homet);box-shadow:inset 0 0 0 1px var(--homeb)}
+.sg>button .ct.done{background:none;color:var(--od);padding-inline:0}
