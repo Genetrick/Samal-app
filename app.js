@@ -1,5 +1,5 @@
-import { configured, auth, db, deleteField, $, esc, CHECK, SHIELD, ICONS, ico, toast, initToast, note, modal, closeModal, confirmBox, TZF, exRowHtml, readExtras } from './common.js?v=6';
-import { USER_DOMAIN } from './config.js?v=6';
+import { configured, auth, db, deleteField, $, esc, CHECK, SHIELD, ICONS, ico, toast, initToast, note, modal, closeModal, confirmBox, TZF, exRowHtml, readExtras } from './common.js?v=7';
+import { USER_DOMAIN } from './config.js?v=7';
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 let items = [], members = [], tz = [], subs = [], codes = {}, answers = [], tzq = '', tzOpen = false, allOpen = false, allItems = '[]';

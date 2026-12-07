@@ -197,7 +197,7 @@ h2{margin:0;font-size:44px;line-height:1;font-weight:700}
 .opt svg.i{width:30px;height:30px;color:var(--od)}
 .opt b{display:block;font-size:18px}
 .opt small{display:block;color:var(--mute);font-size:14px}
-#toast{position:fixed;bottom:calc(100px + env(safe-area-inset-bottom));inset-inline:0;margin:auto;width:max-content;max-width:92vw;background:var(--deep);color:#eef0e0;padding:8px 8px 8px 18px;border-radius:6px;font-size:16px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:11;display:flex;align-items:center;gap:12px}
+#toast{position:fixed;bottom:calc(100px + env(safe-area-inset-bottom));inset-inline:var(--s4);margin:0 auto;width:auto;max-width:560px;justify-content:center;text-align:center;background:var(--deep);color:#eef0e0;padding:8px 8px 8px 18px;border-radius:6px;font-size:16px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:11;display:flex;align-items:center;gap:12px}
 #toast.on{opacity:1;pointer-events:auto}
 #toast button{background:var(--tag);color:var(--tagink);border:0;border-radius:4px;font-weight:800;min-height:36px;padding:0 var(--s3)}
 #toast button:empty{display:none}

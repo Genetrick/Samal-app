@@ -1,4 +1,4 @@
-import { configured, db, $, esc, CHECK, SHIELD, ico, toast, initToast, TZF, exRowHtml, readExtras } from './common.js?v=6';
+import { configured, db, $, esc, CHECK, SHIELD, ico, toast, initToast, TZF, exRowHtml, readExtras } from './common.js?v=7';
 
 initToast();
 const HOMEIC = '<svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>';
@@ -76,7 +76,7 @@ async function allSurvey() {
     $('#send').onclick = async () => {
       const btn = $('#send'); btn.disabled = true;
       const res = await Promise.allSettled(list.map(it => db.doc(`answers/${code}_${it.id}`).set({ memberId: me.memberId, itemId: it.id, v: state[it.id] })));
-      if (res.some(r => r.status === 'rejected')) { toast('חלק מהתשובות לא נשמרו. ייתכן שהסקר נסגר'); btn.disabled = false; return; }
+      if (res.some(r => r.status === 'rejected')) { toast('התשובות לא נשמרו. נסו שוב, ואם זה חוזר פנו למנהל'); btn.disabled = false; return; }
       me.got = Object.fromEntries(list.map(it => [it.id, state[it.id]]));
       show(head(EQ, 'סקר ציוד') + `<div class="donec">${CHECK}</div><p class="big hd">${esc(me.name)}</p><p class="mut hd">התשובות נשמרו</p>
         <ul class="sumlist">${list.map(it => `<li class="${['no', 'ok', 'hs'][state[it.id]]}">${esc(it.name)}<span>${['חסר', 'קיבלתי', 'מהבית'][state[it.id]]}</span></li>`).join('')}</ul>
