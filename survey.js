@@ -1,4 +1,4 @@
-import { configured, db, $, esc, CHECK, SHIELD, ico, toast, initToast, TZF, exRowHtml, readExtras } from './common.js';
+import { configured, db, $, esc, CHECK, SHIELD, ico, toast, initToast, TZF, exRowHtml, readExtras } from './common.js?v=4';
 
 initToast();
 const box = $('#sv');
