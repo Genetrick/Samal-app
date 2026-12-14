@@ -1,5 +1,5 @@
 // One app, one Firebase project per team. Each team's data, admin login and codes are separate.
-// A team's link adds ?team=<key>, for example https://genetrick.github.io/Samal-app/?team=b
+// A team's link adds ?team=<key>, for example https://genetrick.github.io/Samal-app/?team=zohar
 // The team without ?team= is "a".
 // Firebase console → Project settings → General → Your apps → Web app → Config.
 // These values are not secret: access is enforced by each project's firestore.rules.
@@ -15,15 +15,15 @@ export const TEAMS = {
       appId: "1:494138534476:web:704ef76a633328543de2e9"
     }
   },
-  b: {
-    name: 'צוות 2',
+  zohar: {
+    name: 'צוות זוהר',
     firebaseConfig: {
-      apiKey: "PASTE_API_KEY",
-      authDomain: "PASTE.firebaseapp.com",
-      projectId: "PASTE",
-      storageBucket: "PASTE.firebasestorage.app",
-      messagingSenderId: "PASTE",
-      appId: "PASTE"
+      apiKey: "AIzaSyAM4BAskk-pxFa837TXDe_sPn-sPDC8Smk",
+      authDomain: "samal-teamzohar.firebaseapp.com",
+      projectId: "samal-teamzohar",
+      storageBucket: "samal-teamzohar.firebasestorage.app",
+      messagingSenderId: "318240702459",
+      appId: "1:318240702459:web:736ab62ecf2a93936d555e"
     }
   }
 };
