@@ -1,5 +1,5 @@
-import { configured, auth, db, deleteField, $, esc, CHECK, SHIELD, ICONS, ico, toast, initToast, note, modal, closeModal, confirmBox, TZF, exRowHtml, readExtras } from './common.js?v=8';
-import { USER_DOMAIN } from './config.js?v=8';
+import { TEAM_QS, TEAM_NAME, configured, auth, db, deleteField, $, esc, CHECK, SHIELD, ICONS, ico, toast, initToast, note, modal, closeModal, confirmBox, TZF, exRowHtml, readExtras } from './common.js?v=9';
+import { USER_DOMAIN } from './config.js?v=9';
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 let items = [], members = [], tz = [], subs = [], codes = {}, answers = [], tzq = '', tzOpen = false, allOpen = false, allItems = '[]';
@@ -7,8 +7,9 @@ let loaded = false, seen = {}, unsubs = [];
 const st = { f: 'all', q: '' }, pend = {}, chains = {};
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const d = new Date();
-const SURVEY_URL = new URL('survey.html', location.href).href.split('#')[0];
-$('#today').textContent = d.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
+const SURVEY_URL = new URL('survey.html', location.href).href.split(/[?#]/)[0] + TEAM_QS;
+$('#today').textContent = TEAM_NAME || d.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
+if (TEAM_NAME) document.title = `SAMAL ${TEAM_NAME}`;
 $('#l-ic').innerHTML = SHIELD;
 initToast();
 

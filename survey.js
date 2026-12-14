@@ -1,10 +1,10 @@
-import { configured, db, $, esc, CHECK, SHIELD, ico, toast, initToast, TZF, exRowHtml, readExtras } from './common.js?v=8';
+import { TEAM, configured, db, $, esc, CHECK, SHIELD, ico, toast, initToast, TZF, exRowHtml, readExtras } from './common.js?v=9';
 
 initToast();
 const HOMEIC = '<svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>';
 const norm = v => v === true ? 1 : v === 2 ? 2 : (Number(v) || 0) > 0 ? 1 : 0;
 const box = $('#sv');
-const KEY = 'samal-code';
+const KEY = TEAM === 'a' ? 'samal-code' : `samal-code-${TEAM}`;
 let code = null, me = null; // me = tzsub/{code} doc: {memberId, name, ...}
 try { code = localStorage.getItem(KEY); } catch { }
 const remember = c => { try { c ? localStorage.setItem(KEY, c) : localStorage.removeItem(KEY); } catch { } };

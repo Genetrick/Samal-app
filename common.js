@@ -1,4 +1,11 @@
-import { firebaseConfig } from './config.js?v=8';
+import { TEAMS } from './config.js?v=9';
+const teamParam = new URLSearchParams(location.search).get('team');
+/* which team this page belongs to: ?team=<key>, or "a" */
+export const TEAM = TEAMS[teamParam] ? teamParam : 'a';
+export const TEAM_NAME = TEAMS[TEAM].name || '';
+/* query string to keep on links inside the app, so they stay on the same team */
+export const TEAM_QS = TEAM === 'a' ? '' : `?team=${TEAM}`;
+const firebaseConfig = TEAMS[TEAM].firebaseConfig;
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getFirestore, doc, collection, setDoc, updateDoc, deleteDoc, getDoc, onSnapshot, writeBatch, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getAuth } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
