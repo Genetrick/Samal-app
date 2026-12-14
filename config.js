@@ -5,7 +5,7 @@
 // These values are not secret: access is enforced by each project's firestore.rules.
 export const TEAMS = {
   a: {
-    name: '',
+    name: 'צוות מקונן',
     firebaseConfig: {
       apiKey: "AIzaSyC805z7qphlQlikaZYehOHLO0oJp8CKqYY",
       authDomain: "samal-a459d.firebaseapp.com",

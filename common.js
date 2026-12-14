@@ -1,4 +1,4 @@
-import { TEAMS } from './config.js?v=10';
+import { TEAMS } from './config.js?v=11';
 const teamParam = new URLSearchParams(location.search).get('team');
 /* which team this page belongs to: ?team=<key>, or "a" */
 export const TEAM = TEAMS[teamParam] ? teamParam : 'a';
